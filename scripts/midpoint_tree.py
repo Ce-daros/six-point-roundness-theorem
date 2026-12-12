@@ -43,12 +43,15 @@ def select(tree, path):
     return axes, tree[pos:end], depth, counts
 
 
-def emit(axes, path, data, depth):
+def emit(axes, path, data, depth, wide=False):
     # Derive the box in Lean from the actual root, axes and path.
-    print("import Protect4.MidpointReplay")
-    print("open Protect4 Protect4.Midpoint")
+    print("import Protect4.WideFast" if wide else "import Protect4.MidpointReplay")
+    print("open Protect4 Protect4.Midpoint.High" if wide else "open Protect4 Protect4.Midpoint")
+    bulk = "WideBulk" if wide else "Bulk"
+    verify = "Fast.verify 10" if wide else "Bulk.verify check"
+    covered = "Fast.covered" if wide else "covered_of_verify"
     print("namespace Selected")
-    print(f"def box := Bulk.shardBox {axes} root {int(path or '0', 2)}")
+    print(f"def box := {bulk}.shardBox {axes} root {int(path or '0', 2)}")
     print("def hints : ByteArray := ⟨#[")
     for i in range(0, len(data), 64):
         tail = "," if i + 64 < len(data) else ""
@@ -56,9 +59,9 @@ def emit(axes, path, data, depth):
     print("]⟩")
     print("set_option maxHeartbeats 0 in")
     print("set_option maxRecDepth 100000 in")
-    print(f"theorem verified : Bulk.verify check hints {depth+1} box = true := by")
+    print(f"theorem verified : {verify} hints {depth+1} box = true := by")
     print("  decide +kernel")
-    print("theorem covered : ∀ z, box.Mem z → Covered z := covered_of_verify verified")
+    print(f"theorem covered : ∀ z, box.Mem z → Covered z := {covered} verified")
     print("end Selected")
 
 
@@ -67,13 +70,14 @@ def main():
     parser.add_argument("tree", type=Path)
     parser.add_argument("--path", default="")
     parser.add_argument("--lean", action="store_true")
+    parser.add_argument("--wide", action="store_true", help="emit an 80-bit Lean proof with up to ten extra splits")
     args = parser.parse_args()
     data = args.tree.read_bytes()
     if scan(data)[0] != len(data):
         parser.error("trailing data")
     axes, subtree, depth, counts = select(data, args.path)
-    if args.lean:
-        emit(axes, args.path, subtree, depth)
+    if args.lean or args.wide:
+        emit(axes, args.path, subtree, depth, args.wide)
     else:
         print("bytes", len(subtree), "leaves", counts.total(), "depth", depth)
         for tag, number in sorted(counts.items()):

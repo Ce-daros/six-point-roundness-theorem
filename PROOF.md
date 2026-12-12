@@ -174,3 +174,16 @@ lake env lean /tmp/Selected.lean
 
 本次导出共 9,897,385 字节，最大深度 98。SHA-256 为 `254a1a2154741d5e229c82463606578879a0b09c627e556e0b117b053b66be73`。外部树提供分割和判据提示。Lean 重新计算各项界，不能凭导出程序的成功状态推出全域定理。
 
+### 高精度重放
+
+50 位检查器在前序遍历中第一个深度 98 的体积叶上返回 `false`。这只说明区间下界不足以判定符号。[Wide.lean](Protect4/Wide.lean) 保持原有取值范围，将小数位数提高到 80，并扩大整数平方根初值计算的范围。[WideReplay.lean](Protect4/WideReplay.lean) 重新证明了五个权重和常数的包围区间，以及各个判据的可靠性。两个版本的定点数编码不同，应从根盒和分割路径重新构造盒子。
+
+[WideFast.lean](Protect4/WideFast.lean) 的 `Protect4.Midpoint.High.Fast.correct` 证明可执行的整数函数与 80 位带证明的检查器在任意标签和盒子上相等。`retry_sound` 允许拒绝的叶子继续沿最长轴平分，两个子盒均通过后才能接受。[WideDeep.lean](Protect4/WideDeep.lean) 的 `deep_strict` 用内核直接证明上述深度 98 叶子上的严格界，无需额外细分。可用以下命令重放该叶子。
+
+```bash
+lake build Protect4.WideDeep
+python3 scripts/midpoint_tree.py /tmp/protect4-midpoint.bin --wide --path 00001101111011110111101111011110111101111011110111101111011110111101111011110111101011011010111000 > /tmp/Deep.lean
+lake env lean /tmp/Deep.lean
+```
+
+`Fast.conjecture_of_verified_shards` 仍以全部分区通过和两个 `RemainderBound` 为前提。`#eval` 可以用来筛查分区，不能替代这些前提的证明。
