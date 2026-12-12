@@ -175,31 +175,15 @@ theorem exists_fourLabels_of_ne (i j : Fin 6) (hij : i ≠ j) :
   revert i j hij
   decide
 
-/-- **End-to-End Assembly of `Protect4Conjecture`**: the four verified 5D chart bounds
-imply both the sharp octahedral upper bound and exact equality rigidity `↔ IsOctahedron x`. -/
-theorem protect4Conjecture_of_chart5_bounds
-    (r1 r0 : ℝ)
-    (hLocalT1 : ∀ u1 v1 t2 u3 v3 : ℝ,
-      |u1| ≤ r1 → |v1| ≤ r1 → |t2| ≤ r1 → |u3| ≤ r1 → |v3| ≤ r1 →
-      (u1 ≠ 0 ∨ v1 ≠ 0 ∨ t2 ≠ 0 ∨ u3 ≠ 0 ∨ v3 ≠ 0) →
-      let P := chart5S u1 v1 t2 u3 v3
-      tetScore (P 0) (P 1) (P 2) (P 3) < phi4 (P 0) (P 1) (P 2) (P 3))
-    (hLocalT0 : ∀ u1 v1 t2 u3 v3 : ℝ,
-      |u1| ≤ r0 → |v1| ≤ r0 → |t2| ≤ r0 → -1 ≤ u3 → u3 ≤ -1 + r0 → |v3| ≤ r0 →
-      (u1 ≠ 0 ∨ v1 ≠ 0 ∨ t2 ≠ 0 ∨ u3 ≠ -1 ∨ v3 ≠ 0) →
-      let P := chart5S u1 v1 t2 u3 v3
-      tetScore (P 0) (P 1) (P 2) (P 3) < phi4 (P 0) (P 1) (P 2) (P 3))
-    (hBulkS : ∀ u1 v1 t2 u3 v3 : ℝ,
-      InDomain5S u1 v1 t2 u3 v3 →
-      ¬(|u1| ≤ r1 ∧ |v1| ≤ r1 ∧ |t2| ≤ r1 ∧ |u3| ≤ r1 ∧ |v3| ≤ r1) →
-      ¬(|u1| ≤ r0 ∧ |v1| ≤ r0 ∧ |t2| ≤ r0 ∧ -1 ≤ u3 ∧ u3 ≤ -1 + r0 ∧ |v3| ≤ r0) →
-      let P := chart5S u1 v1 t2 u3 v3
-      tetScore (P 0) (P 1) (P 2) (P 3) < phi4 (P 0) (P 1) (P 2) (P 3))
-    (hBulkN : ∀ u1 v1 t2 u3 v3 : ℝ,
-      InDomain5N u1 v1 t2 u3 v3 →
-      let P := chart5N u1 v1 t2 u3 v3
-      tetScore (P 0) (P 1) (P 2) (P 3) < phi4 (P 0) (P 1) (P 2) (P 3)) :
-    Protect4Conjecture := by
+/-- The four-point statement proved by the external interval argument in PROOF.md. -/
+def FourPointBound : Prop :=
+  ∀ y : Fin 4 → Vec3, (∀ i, (y i).normSq = 1) →
+    tetScore (y 0) (y 1) (y 2) (y 3) ≤ phi4 (y 0) (y 1) (y 2) (y 3) ∧
+      (tetScore (y 0) (y 1) (y 2) (y 3) = phi4 (y 0) (y 1) (y 2) (y 3) →
+        ∀ i j, i ≠ j → (y i).dot (y j) = 0 ∨ (y i).dot (y j) = -1)
+
+/-- The reduction is independent of how the four unit vectors are parametrized. -/
+theorem protect4Conjecture_of_four_point (h : FourPointBound) : Protect4Conjecture := by
   intro x hx
   have h4 (t : Fin 6 × Fin 6 × Fin 6 × Fin 6) :
       tetScore (x t.1) (x t.2.1) (x t.2.2.1) (x t.2.2.2) ≤
@@ -218,7 +202,7 @@ theorem protect4Conjecture_of_chart5_bounds
     have hy1 : y 1 = x t.2.1 := rfl
     have hy2 : y 2 = x t.2.2.1 := rfl
     have hy3 : y 3 = x t.2.2.2 := rfl
-    have hres := tetScore_le_phi4_of_chart5_bounds r1 r0 hLocalT1 hLocalT0 hBulkS hBulkN y hy
+    have hres := h y hy
     rw [hy0, hy1, hy2, hy3] at hres
     exact hres
   have hsix_le_phi :
@@ -263,6 +247,34 @@ theorem protect4Conjecture_of_chart5_bounds
       rw [hmap a, hmap b, ha, hb] at hdots
       exact hdots
     · exact meanSphericity_eq_of_isOctahedron
+
+/-- **End-to-End Assembly of `Protect4Conjecture`**: the four verified 5D chart bounds
+imply both the sharp octahedral upper bound and exact equality rigidity `↔ IsOctahedron x`. -/
+theorem protect4Conjecture_of_chart5_bounds
+    (r1 r0 : ℝ)
+    (hLocalT1 : ∀ u1 v1 t2 u3 v3 : ℝ,
+      |u1| ≤ r1 → |v1| ≤ r1 → |t2| ≤ r1 → |u3| ≤ r1 → |v3| ≤ r1 →
+      (u1 ≠ 0 ∨ v1 ≠ 0 ∨ t2 ≠ 0 ∨ u3 ≠ 0 ∨ v3 ≠ 0) →
+      let P := chart5S u1 v1 t2 u3 v3
+      tetScore (P 0) (P 1) (P 2) (P 3) < phi4 (P 0) (P 1) (P 2) (P 3))
+    (hLocalT0 : ∀ u1 v1 t2 u3 v3 : ℝ,
+      |u1| ≤ r0 → |v1| ≤ r0 → |t2| ≤ r0 → -1 ≤ u3 → u3 ≤ -1 + r0 → |v3| ≤ r0 →
+      (u1 ≠ 0 ∨ v1 ≠ 0 ∨ t2 ≠ 0 ∨ u3 ≠ -1 ∨ v3 ≠ 0) →
+      let P := chart5S u1 v1 t2 u3 v3
+      tetScore (P 0) (P 1) (P 2) (P 3) < phi4 (P 0) (P 1) (P 2) (P 3))
+    (hBulkS : ∀ u1 v1 t2 u3 v3 : ℝ,
+      InDomain5S u1 v1 t2 u3 v3 →
+      ¬(|u1| ≤ r1 ∧ |v1| ≤ r1 ∧ |t2| ≤ r1 ∧ |u3| ≤ r1 ∧ |v3| ≤ r1) →
+      ¬(|u1| ≤ r0 ∧ |v1| ≤ r0 ∧ |t2| ≤ r0 ∧ -1 ≤ u3 ∧ u3 ≤ -1 + r0 ∧ |v3| ≤ r0) →
+      let P := chart5S u1 v1 t2 u3 v3
+      tetScore (P 0) (P 1) (P 2) (P 3) < phi4 (P 0) (P 1) (P 2) (P 3))
+    (hBulkN : ∀ u1 v1 t2 u3 v3 : ℝ,
+      InDomain5N u1 v1 t2 u3 v3 →
+      let P := chart5N u1 v1 t2 u3 v3
+      tetScore (P 0) (P 1) (P 2) (P 3) < phi4 (P 0) (P 1) (P 2) (P 3)) :
+    Protect4Conjecture := by
+  exact protect4Conjecture_of_four_point
+    (tetScore_le_phi4_of_chart5_bounds r1 r0 hLocalT1 hLocalT0 hBulkS hBulkN)
 
 end Assembly
 

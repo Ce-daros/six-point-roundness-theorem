@@ -93,7 +93,7 @@ theorem replay_sound {P : (Fin 5 → ℝ) → Prop} {check : Nat → Box5 → Bo
       · let ax : Fin 5 := ⟨byte.toNat, hax⟩
         cases hl : replay check bytes depth (B.splitHalf ax).1 (i + 1) with
         | none =>
-            simp [replay, hread, hax, ax] at hl h
+            simp [replay, hread, hax, hl, ax] at h
         | some mid =>
             have hr : replay check bytes depth (B.splitHalf ax).2 mid = some next := by
               simpa [replay, hread, hax, ax, hl] using h

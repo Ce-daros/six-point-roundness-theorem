@@ -190,7 +190,7 @@ private lemma orthonormal_parseval {b1 b2 b3 : Vec3}
   linarith only [hcramer]
 
 /-- Every unit vector in `ℝ³` admits a unit vector orthogonal to it. -/
-private lemma exists_unit_orth (u : Vec3) :
+lemma exists_unit_orth (u : Vec3) :
     ∃ v : Vec3, v.normSq = 1 ∧ u.dot v = 0 := by
   by_cases hxy : u.x ^ 2 + u.y ^ 2 = 0
   · have hx : u.x = 0 := by nlinarith only [hxy, sq_nonneg u.y]
@@ -224,7 +224,7 @@ private lemma exists_perm_01 {i j : Fin 4} (hij : i ≠ j) :
   · simp [τ₁, τ₂]
 
 /-- Every four-point configuration in `ℝ³` can be permuted to satisfy `Sym5`. -/
-private lemma exists_perm_sym5 (x : Fin 4 → Vec3) :
+lemma exists_perm_sym5 (x : Fin 4 → Vec3) :
     ∃ σ : Equiv.Perm (Fin 4), Sym5 (x ∘ σ) := by
   let S : Finset (Fin 4 × Fin 4) := Finset.univ.filter (fun p => p.1 ≠ p.2)
   have hS : S.Nonempty := ⟨(0, 1), by simp [S]⟩
@@ -284,25 +284,13 @@ private lemma exists_perm_sym5 (x : Fin 4 → Vec3) :
     rw [vdot_comm (x (σ₁ 3)) (x (σ₁ 2))]
     exact hmin₁ 2 3 (by decide)
 
-/-- Every unit-sphere four-point configuration is equivalent (up to `O(3) × S_4`) to a point
-in either `InDomain5S` or `InDomain5N`. -/
-theorem exists_chart5_equiv (x : Fin 4 → Vec3) (hu : ∀ i, (x i).normSq = 1) :
-    ∃ (σ : Equiv.Perm (Fin 4)) (u1 v1 t2 u3 v3 : ℝ),
-      (InDomain5S u1 v1 t2 u3 v3 ∧
-        ∀ i j, (x (σ i)).dot (x (σ j)) =
-          (chart5S u1 v1 t2 u3 v3 i).dot (chart5S u1 v1 t2 u3 v3 j)) ∨
-      (InDomain5N u1 v1 t2 u3 v3 ∧
-        ∀ i j, (x (σ i)).dot (x (σ j)) =
-          (chart5N u1 v1 t2 u3 v3 i).dot (chart5N u1 v1 t2 u3 v3 j)) := by
-  obtain ⟨σ, hsym⟩ := exists_perm_sym5 x
-  let y : Fin 4 → Vec3 := x ∘ σ
-  have hyu (i : Fin 4) : (y i).normSq = 1 := hu (σ i)
-  -- Adapted orthonormal frame (b1, b2, b3):
-  --   b3 = y 0,
-  --   b1 ⊥ b3 with y 2 . b1 ≥ 0 and y 2 . b2 = 0,
-  --   b2 = ± (b3 × b1) with y 3 . b2 ≥ 0.
-  let b3 : Vec3 := y 0
-  have hb3 : b3.normSq = 1 := hyu 0
+/-- Use an arbitrary unit pole. Align the horizontal projection of point 2 with the
+positive x axis and choose the sign of the y axis using point 3. -/
+theorem exists_polar_frame (y : Fin 4 → Vec3) (hyu : ∀ i, (y i).normSq = 1)
+    (b3 : Vec3) (hb3 : b3.normSq = 1) :
+    ∃ Y : Fin 4 → Vec3, (∀ i j, (Y i).dot (Y j) = (y i).dot (y j)) ∧
+      (∀ i, (Y i).normSq = 1) ∧ (∀ i, (Y i).z = (y i).dot b3) ∧
+      (Y 2).y = 0 ∧ 0 ≤ (Y 2).x ∧ 0 ≤ (Y 3).y := by
   let c2 : ℝ := (y 2).dot b3
   let p : Vec3 := ⟨(y 2).x - c2 * b3.x, (y 2).y - c2 * b3.y, (y 2).z - c2 * b3.z⟩
   have hp_orth : p.dot b3 = 0 := by
@@ -392,17 +380,36 @@ theorem exists_chart5_equiv (x : Fin 4 → Vec3) (hu : ∀ i, (x i).normSq = 1) 
     have h := hYdot i i
     have hyi : (y i).dot (y i) = 1 := by simpa [Vec3.dot, Vec3.normSq, pow_two] using hyu i
     simpa [Vec3.normSq, Vec3.dot, pow_two] using h.trans hyi
-  have hY0 : Y 0 = ⟨0, 0, 1⟩ := by
-    dsimp [Y]
-    have h01 : (y 0).dot b1 = 0 := by rw [vdot_comm]; exact hb13
-    have h02 : (y 0).dot b2 = 0 := by rw [vdot_comm]; exact hb23
-    have h03 : (y 0).dot b3 = 1 := by simpa [b3, Vec3.dot, Vec3.normSq, pow_two] using hb3
-    rw [h01, h02, h03]
   have hY2_y : (Y 2).y = 0 := by
     have hn : (Y 2).x ^ 2 + (Y 2).y ^ 2 + (Y 2).z ^ 2 = 1 := hYnorm 2
     have hx2 : (Y 2).x ^ 2 = 1 - (Y 2).z ^ 2 := by
       simpa [Y, c2] using hy2b1_sq
     nlinarith only [hn, hx2, sq_nonneg (Y 2).y]
+  exact ⟨Y, hYdot, hYnorm, fun _ => rfl, hY2_y, hy2b1_nn, hy3b2_nn⟩
+
+/-- Every unit-sphere four-point configuration is equivalent (up to `O(3) × S_4`) to a point
+in either `InDomain5S` or `InDomain5N`. -/
+theorem exists_chart5_equiv (x : Fin 4 → Vec3) (hu : ∀ i, (x i).normSq = 1) :
+    ∃ (σ : Equiv.Perm (Fin 4)) (u1 v1 t2 u3 v3 : ℝ),
+      (InDomain5S u1 v1 t2 u3 v3 ∧
+        ∀ i j, (x (σ i)).dot (x (σ j)) =
+          (chart5S u1 v1 t2 u3 v3 i).dot (chart5S u1 v1 t2 u3 v3 j)) ∨
+      (InDomain5N u1 v1 t2 u3 v3 ∧
+        ∀ i j, (x (σ i)).dot (x (σ j)) =
+          (chart5N u1 v1 t2 u3 v3 i).dot (chart5N u1 v1 t2 u3 v3 j)) := by
+  obtain ⟨σ, hsym⟩ := exists_perm_sym5 x
+  let y : Fin 4 → Vec3 := x ∘ σ
+  have hyu (i : Fin 4) : (y i).normSq = 1 := hu (σ i)
+  obtain ⟨Y, hYdot, hYnorm, hYz, hY2_y, hy2b1_nn, hy3b2_nn⟩ :=
+    exists_polar_frame y hyu (y 0) (hyu 0)
+  have hY0 : Y 0 = ⟨0, 0, 1⟩ := by
+    have hz : (Y 0).z = 1 := by
+      rw [hYz]
+      simpa [Vec3.dot, Vec3.normSq, pow_two] using hyu 0
+    have hn : (Y 0).x ^ 2 + (Y 0).y ^ 2 + (Y 0).z ^ 2 = 1 := hYnorm 0
+    have hx : (Y 0).x = 0 := by rw [hz] at hn; nlinarith [sq_nonneg (Y 0).y]
+    have hy : (Y 0).y = 0 := by rw [hz] at hn; nlinarith [sq_nonneg (Y 0).x]
+    exact (show Y 0 = ⟨(Y 0).x, (Y 0).y, (Y 0).z⟩ from rfl).trans (by rw [hx, hy, hz])
   -- Stereographic coordinates for Y 2 and Y 3:
   let x2 := (Y 2).x; let z2 := (Y 2).z
   have hx2_nn : 0 ≤ x2 := hy2b1_nn

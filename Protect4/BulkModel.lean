@@ -166,7 +166,6 @@ theorem toReal_code (n : Int) (h : -16384 ≤ n) : toReal (code n) = (n : ℝ) :
     exact_mod_cast Int.toNat_of_nonneg hpos
   rw [hc]
   norm_num [SCALE, BIAS]
-  ring
 
 @[inline] def integer (n : Int) (h : -16384 ≤ n := by decide) : Model M (fun _ => (n : ℝ)) :=
   number (code n) n (toReal_code n h)

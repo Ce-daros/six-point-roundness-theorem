@@ -10,6 +10,10 @@ import Protect4.GramScore
 import Protect4.HTaylor5
 import Protect4.LocalMinorant
 import Protect4.Matching
+import Protect4.MidpointLeaf
+import Protect4.MidpointLocal
+import Protect4.MidpointQuadratics
+import Protect4.MidpointReplay
 import Protect4.Octahedron
 import Protect4.PhiHorner
 import Protect4.ProofCore
